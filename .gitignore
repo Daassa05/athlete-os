@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+data/
+backups/*.json
+logs/
+certs/*.pem
+certs/*.srl
+*.zip
+.DS_Store

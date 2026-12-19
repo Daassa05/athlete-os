@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B0D12" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Athlete OS" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <title>Athlete OS</title>
+  </head>
+  <body style="background:#0B0D12;color:#e8eaf0;margin:0">
+    <div id="root">
+      <!-- Replaced by the app once it starts. Shown only if it doesn't, instead of a blank screen. -->
+      <div id="boot" style="display:none;min-height:100vh;align-items:center;justify-content:center;padding:32px;font:16px/1.5 -apple-system,system-ui,sans-serif;text-align:center">
+        <div style="max-width:340px">
+          <div style="font-size:20px;font-weight:600;margin-bottom:8px">Athlete OS didn't start</div>
+          <div style="opacity:.7">Usually the Mac isn't reachable: check it's awake, the Athlete OS app is open on it, and both are on the same Wi-Fi.</div>
+          <button onclick="location.reload()" style="margin-top:20px;padding:12px 28px;border:0;border-radius:999px;background:#fff;color:#0B0D12;font:600 16px -apple-system,system-ui,sans-serif">Try again</button>
+        </div>
+      </div>
+      <script>setTimeout(function () { var b = document.getElementById("boot"); if (b) b.style.display = "flex"; }, 8000);</script>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
