@@ -3,6 +3,7 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      screens: { side: "1360px", short: { raw: "(max-height: 520px) and (min-width: 768px)" } },
       fontFamily: {
         sans: ["-apple-system", "BlinkMacSystemFont", '"SF Pro Display"', '"Inter Variable"', "Inter", "system-ui", "sans-serif"],
       },

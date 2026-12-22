@@ -1,6 +1,6 @@
 import { animate, AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Children, createContext, isValidElement, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type InputHTMLAttributes, type ReactNode } from "react";
+import { ChevronDown, X } from "lucide-react";
 
 export type Accent = "nutri" | "run" | "rec" | "gym" | "neutral";
 export const ACCENT: Record<Accent, { a: string; b: string; glow: string }> = {
@@ -14,10 +14,23 @@ export const ACCENT: Record<Accent, { a: string; b: string; glow: string }> = {
 const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(" ");
 export { cx };
 
+/* ---------- Phone-only folding ----------
+   <Card fold="some-id"> shows only its header on phones until tapped, and remembers the choice. Always open on larger screens. */
+const phoneMq = typeof matchMedia === "function" ? matchMedia("(max-width: 767px)") : null;
+export const useIsPhone = () => useSyncExternalStore((f) => { phoneMq?.addEventListener("change", f); return () => phoneMq?.removeEventListener("change", f); }, () => !!phoneMq?.matches);
+const FoldCtx = createContext<{ open: boolean; toggle: () => void } | null>(null);
+function useFold(id?: string) {
+  const phone = useIsPhone();
+  const [open, setOpen] = useState(() => !!id && localStorage.getItem(`ao:fold:${id}`) === "1");
+  if (!id || !phone) return null;
+  return { open, toggle: () => { localStorage.setItem(`ao:fold:${id}`, open ? "0" : "1"); setOpen(!open); } };
+}
+
 /* ---------- Card ---------- */
-export function Card({ children, className, accent = "neutral", hover = true, pulse = false, onClick, delay = 0, as = "div" }: {
-  children: ReactNode; className?: string; accent?: Accent; hover?: boolean; pulse?: boolean; onClick?: () => void; delay?: number; as?: "div" | "button";
+export function Card({ children, className, accent = "neutral", hover = true, pulse = false, onClick, delay = 0, as = "div", fold }: {
+  children: ReactNode; className?: string; accent?: Accent; hover?: boolean; pulse?: boolean; onClick?: () => void; delay?: number; as?: "div" | "button"; fold?: string;
 }) {
+  const f = useFold(fold);
   const reduce = useReducedMotion();
   const Comp: any = as === "button" ? motion.button : motion.div;
   return (
@@ -27,23 +40,39 @@ export function Card({ children, className, accent = "neutral", hover = true, pu
       transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
       onClick={onClick}
       style={{ ["--glow" as any]: ACCENT[accent].glow }}
-      className={cx("glass min-w-0 p-5 text-left", hover && "glass-hover", pulse && "goal-pulse", onClick && "cursor-pointer active:scale-[0.99]", className)}
+      className={cx("glass min-w-0 text-left", f && !f.open ? "px-5 py-1" : "p-5", hover && "glass-hover", pulse && "goal-pulse", onClick && "cursor-pointer active:scale-[0.99]", className)}
     >
-      {children}
+      <FoldCtx.Provider value={f}>{f && !f.open ? Children.toArray(children).filter((c) => isValidElement(c) && c.type === CardHeader) : children}</FoldCtx.Provider>
     </Comp>
   );
 }
 
-export function CardHeader({ label, right, accent, icon }: { label: string; right?: ReactNode; accent?: Accent; icon?: ReactNode }) {
+export function CardHeader({ label, right, accent, icon, brief }: { label: string; right?: ReactNode; accent?: Accent; icon?: ReactNode; brief?: ReactNode }) {
+  const f = useContext(FoldCtx);
+  const title = <CardTitle label={label} accent={accent} icon={icon} />;
+  if (f) return (
+    <div className={cx("relative", f.open && "mb-4 space-y-3")}>
+      <button type="button" className="flex min-h-[52px] w-full items-center justify-between gap-3 text-left" aria-expanded={f.open} onClick={f.toggle}>
+        {title}
+        <span className="flex items-center gap-2 text-[14px] t2">{!f.open && brief}<ChevronDown size={18} className={cx("flex-none transition-transform", f.open && "rotate-180")} /></span>
+      </button>
+      {f.open && right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
+    </div>
+  );
   return (
     <div className="relative mb-4 flex min-h-[24px] flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      {title}
+      {right}
+    </div>
+  );
+}
+function CardTitle({ label, accent, icon }: { label: string; accent?: Accent; icon?: ReactNode }) {
+  return (
       <div className="flex items-center gap-2">
         {accent && <span className="h-2 w-2 rounded-full" style={{ background: `linear-gradient(135deg, ${ACCENT[accent].a}, ${ACCENT[accent].b})`, boxShadow: `0 0 10px ${ACCENT[accent].glow}` }} />}
         {icon}
         <span className="label">{label}</span>
       </div>
-      {right}
-    </div>
   );
 }
 
@@ -143,10 +172,10 @@ export function MacroBar({ label, value, target, accent, unit = "g", floor }: { 
 export function PageHead({ eyebrow, title, sub, right }: { eyebrow: string; title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
   const reduce = useReducedMotion();
   return (
-    <motion.header initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-end md:justify-between">
+    <motion.header initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mb-5 flex flex-col gap-4 md:mb-7 lg:flex-row lg:items-end lg:justify-between">
       <div className="max-w-3xl">
         <div className="label mb-3">{eyebrow}</div>
-        <h1 className="headline text-[30px] md:text-[44px]">{title}</h1>
+        <h1 className="headline text-[30px] side:text-[44px] md:text-[38px]">{title}</h1>
         {sub && <p className="mt-3 text-[15px] leading-relaxed t2 md:text-[17px]">{sub}</p>}
       </div>
       {right}
@@ -159,7 +188,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, layoutId }: { ta
   return (
     <div className="relative mb-6 flex gap-1 overflow-x-auto no-scrollbar border-b border-white/10">
       {tabs.map((t) => (
-        <button key={t.id} onClick={() => onChange(t.id)} className={cx("relative min-h-[44px] flex-none whitespace-nowrap px-4 text-[15px] font-medium transition-colors", value === t.id ? "text-white" : "t3 hover:text-white/80")}>
+        <button key={t.id} onClick={() => onChange(t.id)} className={cx("relative min-h-[44px] flex-none whitespace-nowrap px-3 text-[15px] sm:px-4 font-medium transition-colors", value === t.id ? "text-white" : "t3 hover:text-white/80")}>
           {t.label}
           {value === t.id && <motion.div layoutId={layoutId} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-white" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
         </button>
@@ -170,6 +199,14 @@ export function Tabs<T extends string>({ tabs, value, onChange, layoutId }: { ta
 
 /* ---------- Sheet / dialog ---------- */
 export function Sheet({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  // Keyboard and screen-reader users land inside the window, and go back to where they were afterwards.
+  useEffect(() => {
+    if (!open) return;
+    const from = document.activeElement as HTMLElement | null;
+    if (!box.current?.contains(from)) box.current?.focus({ preventScroll: true });
+    return () => from?.focus?.({ preventScroll: true });
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -183,9 +220,9 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
         <motion.div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
           <motion.div
-            role="dialog" aria-label={title}
+            ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
             initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className={cx("relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] border border-white/10 bg-[#141823]/90 p-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl md:rounded-[28px] md:p-7", wide ? "md:max-w-3xl" : "md:max-w-lg")}
+            className={cx("relative outline-none max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] border border-white/10 bg-[#141823]/90 p-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl md:rounded-[28px] md:p-7", wide ? "md:max-w-3xl" : "md:max-w-lg")}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 md:hidden" />
             <div className="mb-5 flex items-center justify-between gap-4">
@@ -215,12 +252,24 @@ export function PageSkeleton() {
 }
 
 /* ---------- Form bits ---------- */
+/** Number box that keeps what you type ("22.", "0,5", empty) while reporting the number. */
+export function NumInput({ value, onValue, className, ...rest }: { value: number | undefined; onValue: (n: number | undefined) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
+  const parse = (t: string) => { const n = Number(t.replace(",", ".")); return t.trim() && Number.isFinite(n) ? n : undefined; };
+  const [text, setText] = useState(value == null ? "" : String(value));
+  // Follow changes from outside, but never rewrite text that already means the same number.
+  useEffect(() => { setText((t) => ((parse(t) ?? 0) === (value ?? 0) ? t : value == null ? "" : String(value))); }, [value]);
+  return <input inputMode="decimal" {...rest} className={cx("input", className)} value={text}
+    onFocus={(e) => { e.target.select(); rest.onFocus?.(e); }}
+    onChange={(e) => { const t = e.target.value.replace(/[^\d.,]/g, ""); setText(t); onValue(parse(t)); }}
+    onBlur={(e) => { setText(value == null ? "" : String(value)); rest.onBlur?.(e); }} />;
+}
+
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <label className="block">
       <span className="label mb-1.5 block">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[12px] t3">{hint}</span>}
+      {hint && <span className="mt-1 block text-[13px] t3">{hint}</span>}
     </label>
   );
 }
@@ -234,7 +283,7 @@ export function Scale({ value, onChange, min = 1, max = 5, labels }: { value: nu
           <button key={o} type="button" onClick={() => onChange(o)} className={cx("h-11 flex-1 rounded-xl border text-[15px] font-semibold transition-all active:scale-[0.97]", value === o ? "border-transparent bg-white text-[#0b0d12]" : "border-white/10 bg-white/5 t2 hover:bg-white/10")}>{o}</button>
         ))}
       </div>
-      {labels && <div className="mt-1 flex justify-between text-[11px] t3"><span>{labels[0]}</span><span>{labels[1]}</span></div>}
+      {labels && <div className="mt-1 flex justify-between text-[12px] t3"><span>{labels[0]}</span><span>{labels[1]}</span></div>}
     </div>
   );
 }
@@ -247,7 +296,7 @@ export function Stat({ label, value, unit, sub, accent }: { label: string; value
         <span className="num text-[28px]" style={accent ? { color: ACCENT[accent].b } : undefined}>{value}</span>
         {unit && <span className="text-[13px] t3">{unit}</span>}
       </div>
-      {sub && <div className="mt-1 text-[12px] t3">{sub}</div>}
+      {sub && <div className="mt-1 text-[13px] t3">{sub}</div>}
     </div>
   );
 }
@@ -307,7 +356,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function GlassTooltip({ active, payload, label, fmt, labelFmt }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-full border border-white/15 bg-[#151a25]/80 px-3 py-1.5 text-[12px] shadow-xl backdrop-blur-xl">
+    <div className="rounded-full border border-white/15 bg-[#151a25]/80 px-3 py-1.5 text-[13px] shadow-xl backdrop-blur-xl">
       <span className="t3 mr-2">{labelFmt ? labelFmt(label) : label}</span>
       {payload.filter((p: any) => p.value != null && (!fmt || typeof p.value === "number") && p.dataKey !== "date").map((p: any, i: number) => (
         <span key={i} className="mr-2 font-medium tabular-nums last:mr-0" style={{ color: p.color && !String(p.color).startsWith("url") ? p.color : "#fff" }}>{fmt ? fmt(p.value, p.name) : p.value}</span>

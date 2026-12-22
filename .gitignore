@@ -8,3 +8,4 @@ certs/*.pem
 certs/*.srl
 *.zip
 .DS_Store
+*.tsbuildinfo

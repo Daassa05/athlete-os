@@ -1,7 +1,9 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { Sun, Apple, Dumbbell, Activity, Flag, Settings, ChevronLeft, ChevronRight, Cloud, CloudOff, Sparkles } from "lucide-react";
+import { Sun, Apple, Dumbbell, Activity, Flag, Settings, ChevronLeft, ChevronRight, Cloud, CloudOff, Link2, Plus, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "../ui";
+import { PairBanner } from "../Pairing";
+import { openQuickAdd } from "../QuickAdd";
 import { addDays, fmtDayTitle, today } from "../../lib/dates";
 import { onSync, type SyncState } from "../../lib/sync";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -36,9 +38,9 @@ function SyncDot() {
   useEffect(() => { const off = onSync(setS); return () => { off(); }; }, []);
   const ok = s.status === "ok" || s.status === "syncing" || s.status === "idle";
   return (
-    <span title={s.message || "Sync"} className="flex items-center gap-1.5 text-[12px] t3">
-      {ok ? <Cloud size={14} className={s.status === "syncing" ? "animate-pulse" : ""} /> : <CloudOff size={14} />}
-      <span className="hidden lg:inline">{s.status === "syncing" ? "Syncing…" : ok ? "Synced with Mac" : "Offline: saved on device"}</span>
+    <span title={s.message || "Sync"} className="flex items-center gap-1.5 text-[13px] t3">
+      {s.status === "pair" ? <Link2 size={14} /> : ok ? <Cloud size={14} className={s.status === "syncing" ? "animate-pulse" : ""} /> : <CloudOff size={14} />}
+      <span className="hidden side:inline">{s.status === "pair" ? "Not connected" : s.status === "syncing" ? "Syncing…" : ok ? "Synced with Mac" : "Offline: saved on device"}</span>
     </span>
   );
 }
@@ -49,33 +51,34 @@ export function Shell({ route, go, children, aiOn }: { route: Route; go: (r: Rou
   return (
     <div className="min-h-full">
       <Background />
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col p-4 md:flex">
-        <div className="glass flex h-full flex-col p-3">
-          <div className="mb-6 flex items-center gap-2.5 px-3 pt-3">
+      {/* Sidebar: icons only on tablets, small laptops and sideways phones, full width from 1360 px */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[calc(84px+env(safe-area-inset-left))] flex-col p-3 pl-[calc(12px+env(safe-area-inset-left))] side:w-[232px] side:p-4 md:flex">
+        <div className="glass flex h-full flex-col overflow-y-auto no-scrollbar p-1.5 side:p-3">
+          <div className="mb-3 flex items-center justify-center gap-2.5 pt-3 short:hidden side:mb-5 side:justify-start side:px-3">
             <img src="/icons/icon-192.png" alt="" className="h-8 w-8 rounded-[10px]" />
-            <div>
+            <div className="hidden side:block">
               <div className="text-[15px] font-semibold tracking-tight">Athlete OS</div>
-              <div className="text-[11px] t3">{[profileName, profileCity].filter(Boolean).join(" · ") || "Your profile"}</div>
+              <div className="text-[12px] t3">{[profileName, profileCity].filter(Boolean).join(" · ") || "Your profile"}</div>
             </div>
           </div>
-          <nav className="flex flex-col gap-1">
+          <button onClick={() => openQuickAdd()} title="Add food, weight or a run (N)" aria-label="Add food, weight or a run" className="btn btn-primary mb-2 w-full flex-none px-0 short:min-h-[40px] side:mb-4"><Plus size={18} /><span className="hidden side:inline">Add</span></button>
+          <nav className="flex flex-col gap-1 short:gap-0">
             {NAV.map((n) => {
               const on = route === n.id;
               return (
-                <button key={n.id} onClick={() => go(n.id)} className={cx("relative flex min-h-[44px] items-center gap-3 rounded-2xl px-3 text-[15px] font-medium transition-colors", on ? "text-white" : "t2 hover:text-white")}>
+                <button key={n.id} onClick={() => go(n.id)} title={n.label} aria-label={n.label} aria-current={on ? "page" : undefined} className={cx("relative flex min-h-[48px] items-center justify-center gap-3 rounded-2xl px-3 short:min-h-[44px] side:min-h-[44px] side:justify-start text-[15px] font-medium transition-colors", on ? "text-white" : "t2 hover:text-white")}>
                   {on && <motion.div layoutId="side-active" className="absolute inset-0 rounded-2xl border border-white/10 bg-white/10" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
                   <n.icon size={19} className="relative" style={on ? { color: n.accent } : undefined} />
-                  <span className="relative">{n.label}</span>
+                  <span className="relative hidden side:inline">{n.label}</span>
                 </button>
               );
             })}
           </nav>
-          <div className="mt-auto flex flex-col gap-2 px-2 pb-2">
-            <div className="flex items-center gap-1.5 text-[12px] t3"><Sparkles size={14} /> {aiOn ? "AI coach on" : "AI off: manual mode"}</div>
-            <SyncDot />
-            <button onClick={() => go("settings")} className={cx("mt-2 flex min-h-[44px] items-center gap-3 rounded-2xl px-3 text-[15px] font-medium", route === "settings" ? "bg-white/10 text-white" : "t2 hover:text-white")}>
-              <Settings size={19} /> Settings
+          <div className="mt-auto flex flex-col items-center gap-2 side:items-stretch side:px-2 side:pb-2">
+            <div className="hidden items-center gap-1.5 text-[13px] t3 side:flex"><Sparkles size={14} /> {aiOn ? "AI coach on" : "AI off: manual mode"}</div>
+            <div className="short:hidden"><SyncDot /></div>
+            <button onClick={() => go("settings")} title="Settings" aria-label="Settings" aria-current={route === "settings" ? "page" : undefined} className={cx("flex min-h-[44px] w-full items-center justify-center gap-3 side:mt-2 side:justify-start rounded-2xl px-3 text-[15px] font-medium", route === "settings" ? "bg-white/10 text-white" : "t2 hover:text-white")}>
+              <Settings size={19} /> <span className="hidden side:inline">Settings</span>
             </button>
           </div>
         </div>
@@ -93,8 +96,8 @@ export function Shell({ route, go, children, aiOn }: { route: Route; go: (r: Rou
         </div>
       </div>
 
-      <main className="px-4 pb-[calc(110px+env(safe-area-inset-bottom))] pt-2 md:ml-[232px] md:px-10 md:pb-16 md:pt-10">
-        <div className="mx-auto max-w-[1180px]">{children}</div>
+      <main className="px-4 pb-[calc(160px+env(safe-area-inset-bottom))] pt-2 md:ml-[calc(84px+env(safe-area-inset-left))] md:px-6 md:pb-12 md:pt-8 side:ml-[232px] side:px-10">
+        <div className="mx-auto max-w-[1180px] 2xl:max-w-[1560px]"><PairBanner />{children}</div>
       </main>
 
       {/* Mobile tab bar */}
@@ -103,10 +106,10 @@ export function Shell({ route, go, children, aiOn }: { route: Route; go: (r: Rou
           {NAV.map((n) => {
             const on = route === n.id;
             return (
-              <button key={n.id} onClick={() => go(n.id)} className="relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px]" aria-label={n.label}>
+              <button key={n.id} onClick={() => go(n.id)} aria-current={on ? "page" : undefined} className="relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px]" aria-label={n.label}>
                 {on && <motion.div layoutId="tab-active" className="absolute inset-0 rounded-[20px] bg-white/10" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-                <n.icon size={21} className="relative transition-colors" style={{ color: on ? n.accent : "rgba(255,255,255,.5)" }} />
-                <span className={cx("relative text-[10.5px] font-medium", on ? "text-white" : "t3")}>{n.label}</span>
+                <n.icon size={21} className="relative transition-colors" style={{ color: on ? n.accent : "rgba(255,255,255,.65)" }} />
+                <span className={cx("relative text-[12px] font-medium", on ? "text-white" : "t3")}>{n.label}</span>
               </button>
             );
           })}
@@ -130,9 +133,9 @@ export function Page({ children, k }: { children: ReactNode; k: string }) {
 export function DaySwitcher({ date, setDate }: { date: string; setDate: (d: string) => void }) {
   const t = today();
   return (
-    <div className="glass flex w-fit items-center gap-1 rounded-full p-1" style={{ borderRadius: 999 }}>
+    <div className="glass flex w-fit flex-none items-center gap-1 rounded-full p-1" style={{ borderRadius: 999 }}>
       <button className="btn btn-icon btn-ghost btn-sm rounded-full" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day"><ChevronLeft size={18} /></button>
-      <button className="min-w-[120px] px-2 text-center text-[14px] font-medium" onClick={() => setDate(t)}>{fmtDayTitle(date)}</button>
+      <button className="min-h-[44px] min-w-[120px] px-2 text-center text-[14px] font-medium" onClick={() => setDate(t)}>{fmtDayTitle(date)}</button>
       <button className="btn btn-icon btn-ghost btn-sm rounded-full" onClick={() => setDate(addDays(date, 1))} disabled={date >= t} aria-label="Next day"><ChevronRight size={18} /></button>
     </div>
   );

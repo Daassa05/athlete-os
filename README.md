@@ -10,16 +10,18 @@ A personal training, nutrition and body-composition app for people who lift, run
 ## What it does
 
 - **Today:** a morning check-in gives a readiness score, alongside today's plan, calories and protein left, and a daily checklist with streaks.
-- **Nutrition:** log meals from your foods, saved meals, a barcode scan, a plain description ("2 eggs, toast, 150 g chicken") or by hand. An adaptive target learns your real energy expenditure from your intake and weight trend.
+- **Nutrition:** log meals from your foods, saved meals, yesterday's meals, a photo, a barcode, a plain description ("2 eggs, toast, 150 g chicken") or by hand. Unknown barcodes, like bakery and butcher labels, are typed in once and remembered. An adaptive target learns your real energy expenditure from your intake and weight trend.
 - **Training:**
   - **Gym:** templates, set logging with RIR, a rest timer, last time's numbers and personal records.
   - **Running:** pace, heart-rate zones, a training-load ratio, shoe mileage and an 80/20 week planner.
   - **HYROX:** station splits.
 - **Body:** weight with a 7-day trend line, body-composition scans (Boditrax, InBody or any BIA scale) with a muscle and fat body map, and progress photos.
 - **Plan:** goals with countdowns, a weekly review and an AI coach.
-- **AI is optional.** With an Anthropic API key, Claude reads meal descriptions, plans your week and answers questions about your own numbers. Without a key, every feature still works through built-in rules and a food table.
+- **AI is optional.** With an Anthropic API key, Claude reads meal descriptions, plans your week and answers questions about your own numbers. Without a key, food photos go through your own free Claude account by copy and paste, and everything else still works through built-in rules and a food table.
 - **Strava:** import runs from Strava's free data export or from single GPX/TCX files. Automatic import is available with a Strava API subscription.
-- **Works offline on iPhone:** after a one-time HTTPS setup, the phone keeps its own copy. You log anywhere, and it syncs record by record whenever it can reach the Mac, so nothing gets overwritten.
+- **Private by default:** only the Mac and devices you connect with a one-time code can read or change your data.
+- **Phone, tablet and computer:** each has its own layout, with keyboard shortcuts on computers (press `?`).
+- **Works offline on iPhone:** after a one-time HTTPS setup, the phone keeps its own copy. You log anywhere, and it syncs whenever it can reach the Mac. Edits are merged field by field and the newest one wins, so logging on both devices is safe.
 
 <p>
   <img src="docs/screenshots/training.jpg" alt="Training" width="440">
@@ -29,7 +31,7 @@ A personal training, nutrition and body-composition app for people who lift, run
 ## What you need
 
 - A **Mac** to host it. Other computers can run it with `npm start`, but the one-click app is Mac-only.
-- **Node.js 20 or newer**: get the LTS installer from [nodejs.org](https://nodejs.org).
+- **Node.js 20.19 or newer**: get the LTS installer from [nodejs.org](https://nodejs.org).
 - Optional: an **iPhone** (any phone browser works, the setup below is written for iPhone), an **Anthropic API key** for the AI features, and a **Strava** account.
 
 ## 1. Download and install
@@ -78,20 +80,28 @@ It creates a private certificate, used only between your Mac and your phone. The
 2. On the iPhone, go to **Settings › Profile Downloaded › Install**.
 3. Go to **Settings › General › About › Certificate Trust Settings** and switch on **Athlete OS local certificate**.
 4. With the phone on the same network as the Mac, open the address the script printed (`https://Your-Mac.local:5173`) in Safari. Then tap **Share › Add to Home Screen**.
-5. Open the new icon once while connected, so it can download everything.
+5. Open the new icon while connected and enter the 6-digit code from the Mac: **Settings › Phones and other devices › Show code**. Do this in the home-screen app, not in Safari: iPhones keep their storage separate.
 
 After that the phone app opens anywhere. It syncs whenever the phone can reach the Mac: on the same Wi-Fi, or with the Mac connected to your phone's hotspot. School, work and public Wi-Fi often block devices from reaching each other, and the hotspot always works.
 
-**Skipping the HTTPS setup:** open `http://Your-Mac.local:5173` on the phone instead. It works, but only while the phone can reach the Mac.
+**Skipping the HTTPS setup:** open `http://Your-Mac.local:5173` on the phone instead. Connect it with the code in the same way. It works, but only while the phone can reach the Mac, and barcodes are read from a photo instead of live.
 
-## 5. Optional: AI coach
+## 5. Calories from a photo (free)
+
+1. Tap **+ › Food › Photo › Copy question and open Claude**.
+2. In Claude (a free account is enough), paste the question, add your photo and send.
+3. Copy the answer, come back and paste it. Check the amounts, then save.
+
+The photo goes to Claude under your own account and never passes through Athlete OS. Photo estimates are rough, so correct what looks wrong.
+
+## 6. Optional: AI coach
 
 1. Copy `.env.example` to `.env`.
 2. Paste your Anthropic API key after `ANTHROPIC_API_KEY=` and save.
 
 The AI turns on within a few seconds; no restart needed. Only the local server reads the key. It is never sent to the browser or stored in the app.
 
-## 6. Optional: Strava
+## 7. Optional: Strava
 
 Settings › Strava explains both ways:
 
@@ -103,7 +113,7 @@ Importing the same runs twice never doubles them, and a run you typed in yoursel
 ## Everyday use
 
 - **Morning:** go to **Today › Check in** (sleep, soreness, energy, resting HR), then tick the checklist.
-- **Meals:** tap **+** next to a meal in Nutrition. The bookmark icon saves a meal for reuse.
+- **Meals:** tap the round **+** button anywhere, or **+** next to a meal in Nutrition. The bookmark icon saves a meal for reuse.
 - **Gym:** tap a template, fill kg, reps and RIR for each set, then tap ✓. The rest timer starts by itself. Tap **Finish** and rate the session.
 - **Runs:** use **Training › Running › Log run**, or import them from Strava. Load ratio and shoe kilometres update by themselves.
 - **Body:** weigh in each morning and watch the 7-day line. Add a scan every second week, at the same time of day, before eating or training.
@@ -111,8 +121,12 @@ Importing the same runs twice never doubles them, and a run you typed in yoursel
 
 ## Your data and backups
 
-- Data lives in the browser on each device and in `data/` on the Mac. Neither leaves your devices, except AI requests (if you add a key) and barcode lookups (Open Food Facts).
-- `backups/` gets a full backup file every week.
+- Data lives in the browser on each device and in `data/` on the Mac. Nothing leaves your devices except barcode lookups (Open Food Facts), AI requests if you add a key, and the iCloud copy if you switch it on.
+- **Backups:** the Mac saves a full copy in `backups/` every day, and keeps the last 14 days plus one per month for a year. Restore one in **Settings › Your data**; the current state is saved first, so you can undo it.
+- **If the data file is ever damaged,** the server restores the newest backup by itself and your devices fill in what they have.
+- **iCloud copy:** switch it on in Settings on the Mac to keep the backups in iCloud Drive too. It's off by default.
+- **Lost a phone?** Remove it in **Settings › Phones and other devices**. It stops syncing right away, but keeps the copy it already had.
+- Everyone who can use your Mac account can open the app there: the Mac itself needs no code.
 - **Settings › Export everything** downloads one JSON file with everything, photos included. **Import** restores it.
 
 ## Updating
@@ -122,6 +136,8 @@ cd ~/athlete-os && git pull
 ```
 
 Then open the Athlete OS app: it notices the update, rebuilds and restarts by itself. If you downloaded a ZIP instead, copy the new files over the old folder. Your `data/`, `.env` and certificates aren't in the download, so they stay.
+
+**From version 1:** each phone has to be connected once with a code. It shows a banner, and nothing you logged is lost.
 
 ## Commands
 
@@ -133,6 +149,7 @@ Then open the Athlete OS app: it notices the update, rebuilds and restarts by it
 | `npm start` | Runs it in Terminal instead of the Mac app |
 | `npm run dev` | Developer mode with live reload |
 | `npm run typecheck` | TypeScript check |
+| `npm test` | Tests for sync, security, backups, calories and imports (needs Node 22.18 or newer) |
 
 ## Built with
 

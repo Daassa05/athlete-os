@@ -5,7 +5,7 @@ import { Check, Plus, Trash2, Timer, X, Play, ChevronDown, Pencil, Library, Tren
 import { Bar as RBar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { db } from "../../db/db";
 import type { Exercise, Muscle, Workout, WorkoutSet, Template } from "../../db/types";
-import { Card, CardHeader, Sheet, Field, Scale, Callout, Empty, GlassTooltip, cx, ACCENT, useToast, CountUp } from "../../components/ui";
+import { Card, CardHeader, Sheet, Field, NumInput, Scale, Callout, Empty, GlassTooltip, cx, ACCENT, useToast, CountUp } from "../../components/ui";
 import { BodyMap } from "../../components/body/BodyMap";
 import { e1rm, progression, setsPerMuscle } from "../../lib/calc";
 import { MUSCLE_LABEL } from "../../lib/library";
@@ -107,7 +107,7 @@ export function ActiveWorkout({ workout, onFinished }: { workout: Workout; onFin
   const elapsed = Math.round((Date.now() - w.startedAt) / 60000);
 
   return (
-    <div className="space-y-3">
+    <div className="mx-auto max-w-3xl space-y-3" data-workout>
       <Card accent="gym" hover={false}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -132,19 +132,19 @@ export function ActiveWorkout({ workout, onFinished }: { workout: Workout; onFin
             <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[16px] font-semibold">{ex.name}</div>
-                <div className="text-[12px] t3">{MUSCLE_LABEL[ex.muscle]} · {ex.repMin}–{ex.repMax} {ex.isometric ? "sec" : "reps"}{last.length ? ` · Last: ${last.map((s) => `${s.weight ? s.weight + "×" : ""}${s.reps}`).join(", ")}` : " · first time"}</div>
+                <div className="text-[13px] t3">{MUSCLE_LABEL[ex.muscle]} · {ex.repMin}–{ex.repMax} {ex.isometric ? "sec" : "reps"}{last.length ? ` · Last: ${last.map((s) => `${s.weight ? s.weight + "×" : ""}${s.reps}`).join(", ")}` : " · first time"}</div>
               </div>
               <button className="btn btn-sm btn-icon btn-ghost -mr-2 -mt-1" onClick={() => removeExercise(exId)} aria-label="Remove exercise"><Trash2 size={15} className="text-white/40" /></button>
             </div>
-            {prog && <div className="mb-3 flex items-center gap-2 rounded-xl bg-violet-400/10 px-3 py-2 text-[12.5px] text-violet-100"><TrendingUp size={14} /> {prog.weight > 0 ? `${prog.weight} kg × ${prog.repsTarget}` : `${prog.repsTarget} ${ex.isometric ? "sec" : "reps"}`}: {prog.reason}</div>}
+            {prog && <div className="mb-3 flex items-center gap-2 rounded-xl bg-violet-400/10 px-3 py-2 text-[13px] text-violet-100"><TrendingUp size={14} /> {prog.weight > 0 ? `${prog.weight} kg × ${prog.repsTarget}` : `${prog.repsTarget} ${ex.isometric ? "sec" : "reps"}`}: {prog.reason}</div>}
             <div className="grid grid-cols-[28px_1fr_1fr_1fr_44px] items-center gap-2 px-1 pb-1 text-center"><span className="label">Set</span><span className="label">kg</span><span className="label">{ex.isometric ? "sec" : "reps"}</span><span className="label">RIR</span><span /></div>
             {w.sets.map((s, idx) => s.exerciseId !== exId ? null : (
               <motion.div layout key={idx} className={cx("grid grid-cols-[28px_1fr_1fr_1fr_44px] items-center gap-2 rounded-xl py-1", s.done && "bg-emerald-300/[.06]")}>
-                <button className="text-center text-[13px] t3" onDoubleClick={() => removeSet(idx)} title="Double-click to remove">{w.sets.slice(0, idx + 1).filter((x) => x.exerciseId === exId).length}</button>
-                <input className="input input-num min-h-[40px]" inputMode="decimal" value={s.weight} onChange={(e) => updSet(idx, { weight: Number(e.target.value.replace(",", ".")) || 0 })} aria-label="Weight" />
-                <input className="input input-num min-h-[40px]" inputMode="numeric" value={s.reps} onChange={(e) => updSet(idx, { reps: Number(e.target.value) || 0 })} aria-label="Reps" />
-                <input className="input input-num min-h-[40px]" inputMode="numeric" value={s.rir} onChange={(e) => updSet(idx, { rir: Number(e.target.value) || 0 })} aria-label="Reps in reserve" />
-                <button onClick={() => toggleDone(idx)} aria-label="Complete set" className={cx("flex h-10 w-10 items-center justify-center rounded-xl border transition-all active:scale-95", s.done ? "border-transparent" : "border-white/15 bg-white/5")} style={s.done ? { background: `linear-gradient(135deg, ${ACCENT.rec.a}, ${ACCENT.rec.b})` } : undefined}>
+                <button className="flex h-11 items-center justify-center text-[14px] t2" onClick={() => { if (confirm("Remove this set?")) removeSet(idx); }} aria-label="Remove set" title="Remove set">{w.sets.slice(0, idx + 1).filter((x) => x.exerciseId === exId).length}</button>
+                <NumInput className="input-num min-h-[44px]" value={s.weight} onValue={(n) => updSet(idx, { weight: n ?? 0 })} aria-label="Weight" />
+                <NumInput className="input-num min-h-[44px]" inputMode="numeric" value={s.reps} onValue={(n) => updSet(idx, { reps: n ?? 0 })} aria-label="Reps" />
+                <NumInput className="input-num min-h-[44px]" inputMode="numeric" value={s.rir} onValue={(n) => updSet(idx, { rir: n ?? 0 })} aria-label="Reps in reserve" />
+                <button onClick={() => toggleDone(idx)} aria-label="Complete set" className={cx("flex h-11 w-11 items-center justify-center rounded-xl border transition-all active:scale-95", s.done ? "border-transparent" : "border-white/15 bg-white/5")} style={s.done ? { background: `linear-gradient(135deg, ${ACCENT.rec.a}, ${ACCENT.rec.b})` } : undefined}>
                   <Check size={18} strokeWidth={3} className={s.done ? "text-[#06281c]" : "text-white/30"} />
                 </button>
               </motion.div>
@@ -198,7 +198,7 @@ function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClose: () 
       <div className="max-h-[55vh] overflow-y-auto">
         {list.map((e) => (
           <button key={e.id} onClick={() => onPick(e)} className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-2 text-left hover:bg-white/5">
-            <span className="text-[15px]">{e.name}</span><span className="text-[12px] t3">{MUSCLE_LABEL[e.muscle]} · {e.equipment}</span>
+            <span className="text-[15px]">{e.name}</span><span className="text-[13px] t3">{MUSCLE_LABEL[e.muscle]} · {e.equipment}</span>
           </button>
         ))}
       </div>
@@ -219,7 +219,7 @@ export function LibrarySheet({ open, onClose }: { open: boolean; onClose: () => 
           <div className="max-h-[60vh] overflow-y-auto">
             {exercises.map((e) => (
               <button key={e.id} onClick={() => setEdit(e)} className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl px-2 text-left hover:bg-white/5">
-                <span className="text-[15px]">{e.name}</span><span className="flex-none text-[12px] t3">{MUSCLE_LABEL[e.muscle]} · {e.repMin}–{e.repMax} · +{e.increment} kg</span>
+                <span className="text-[15px]">{e.name}</span><span className="flex-none text-[13px] t3">{MUSCLE_LABEL[e.muscle]} · {e.repMin}–{e.repMax} · +{e.increment} kg</span>
               </button>
             ))}
           </div>
@@ -233,9 +233,9 @@ export function LibrarySheet({ open, onClose }: { open: boolean; onClose: () => 
           </div>
           <Field label="Also works"><div className="flex flex-wrap gap-1.5">{MUSCLES.filter((m) => m !== edit.muscle).map((m) => <button key={m} className="chip" data-on={edit.secondary.includes(m)} onClick={() => setEdit({ ...edit, secondary: edit.secondary.includes(m) ? edit.secondary.filter((x) => x !== m) : [...edit.secondary, m] })}>{MUSCLE_LABEL[m]}</button>)}</div></Field>
           <div className="grid grid-cols-3 gap-2">
-            <Field label="Reps min"><input className="input input-num" inputMode="numeric" value={edit.repMin} onChange={(e) => setEdit({ ...edit, repMin: Number(e.target.value) || 0 })} /></Field>
-            <Field label="Reps max"><input className="input input-num" inputMode="numeric" value={edit.repMax} onChange={(e) => setEdit({ ...edit, repMax: Number(e.target.value) || 0 })} /></Field>
-            <Field label="Step (kg)"><input className="input input-num" inputMode="decimal" value={edit.increment} onChange={(e) => setEdit({ ...edit, increment: Number(e.target.value.replace(",", ".")) || 0 })} /></Field>
+            <Field label="Reps min"><NumInput className="input-num" inputMode="numeric" value={edit.repMin} onValue={(n) => setEdit({ ...edit, repMin: n ?? 0 })} /></Field>
+            <Field label="Reps max"><NumInput className="input-num" inputMode="numeric" value={edit.repMax} onValue={(n) => setEdit({ ...edit, repMax: n ?? 0 })} /></Field>
+            <Field label="Step (kg)"><NumInput className="input-num" value={edit.increment} onValue={(n) => setEdit({ ...edit, increment: n ?? 0 })} /></Field>
           </div>
           <div className="flex gap-2 pt-2">
             <button className="btn" onClick={() => setEdit(null)}>Back</button>
@@ -262,10 +262,10 @@ function TemplateSheet({ tpl, onClose }: { tpl: Template | null; onClose: () => 
       <div className="space-y-1">
         {t.exercises.map((te, i) => (
           <div key={i} className="flex items-center gap-2 rounded-xl bg-white/[.04] p-2">
-            <div className="flex flex-col"><button className="t3 text-[11px]" onClick={() => move(i, -1)}>▲</button><button className="t3 text-[11px]" onClick={() => move(i, 1)}>▼</button></div>
+            <div className="flex flex-col"><button className="t3 text-[12px]" onClick={() => move(i, -1)}>▲</button><button className="t3 text-[12px]" onClick={() => move(i, 1)}>▼</button></div>
             <span className="flex-1 truncate text-[14px]">{exMap.get(te.exerciseId)?.name ?? "?"}</span>
-            <input className="input input-num w-14 min-h-[36px]" inputMode="numeric" value={te.sets} onChange={(e) => setT({ ...t, exercises: t.exercises.map((x, j) => (j === i ? { ...x, sets: Number(e.target.value) || 1 } : x)) })} aria-label="Sets" />
-            <span className="text-[12px] t3">sets</span>
+            <NumInput className="input-num w-14 min-h-[36px]" inputMode="numeric" value={te.sets} onValue={(n) => setT({ ...t, exercises: t.exercises.map((x, j) => (j === i ? { ...x, sets: n ?? 1 } : x)) })} aria-label="Sets" />
+            <span className="text-[13px] t3">sets</span>
             <button className="btn btn-sm btn-icon btn-ghost" onClick={() => setT({ ...t, exercises: t.exercises.filter((_, j) => j !== i) })}><X size={15} /></button>
           </div>
         ))}
@@ -286,6 +286,7 @@ export function GymOverview({ onStart }: { onStart: (name: string) => void }) {
   const recent = useLiveQuery(() => db.workouts.orderBy("date").reverse().limit(12).toArray(), []) ?? [];
   const [view, setView] = useState<"front" | "back">("front");
   const [hover, setHover] = useState<Muscle | null>(null);
+  const [all12, setAll12] = useState(false);
   const [lib, setLib] = useState(false);
   const [editTpl, setEditTpl] = useState<Template | null>(null);
   const [open, setOpen] = useState<number | null>(null);
@@ -313,16 +314,16 @@ export function GymOverview({ onStart }: { onStart: (name: string) => void }) {
             <div key={t.id} className="group relative">
               <button onClick={() => { unlockAudio(); onStart(t.name); }} className="flex min-h-[92px] w-full flex-col justify-between rounded-2xl border border-white/10 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-white/20 active:scale-[0.98]" style={{ background: `linear-gradient(140deg, ${t.color}40, ${t.color}10)` }}>
                 <Play size={16} className="text-white/80" />
-                <div><div className="text-[16px] font-semibold">{t.name}</div><div className="text-[12px] t3">{t.exercises.length} exercises · {t.exercises.reduce((s, x) => s + x.sets, 0)} sets</div></div>
+                <div><div className="text-[16px] font-semibold">{t.name}</div><div className="text-[13px] t3">{t.exercises.length} exercises · {t.exercises.reduce((s, x) => s + x.sets, 0)} sets</div></div>
               </button>
-              <button className="absolute right-2 top-2 rounded-lg p-1.5 text-white/50 hover:bg-white/10 hover:text-white" onClick={() => setEditTpl(t)} aria-label={`Edit ${t.name}`}><Pencil size={13} /></button>
+              <button className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white" onClick={() => setEditTpl(t)} aria-label={`Edit ${t.name}`}><Pencil size={15} /></button>
             </div>
           ))}
         </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card accent="gym" hover={false}>
+        <Card accent="gym" hover={false} fold="gym-map">
           <CardHeader label="Muscles trained this week" accent="gym" right={
             <div className="flex gap-1">{(["front", "back"] as const).map((v) => <button key={v} className="chip" data-on={view === v} onClick={() => setView(v)}>{v === "front" ? "Front" : "Back"}</button>)}</div>} />
           <div className="flex items-center gap-4">
@@ -333,11 +334,11 @@ export function GymOverview({ onStart }: { onStart: (name: string) => void }) {
               ) : (
                 <><div className="label">This week</div><div className="mt-1 flex items-baseline gap-2"><CountUp value={week.filter((w) => w.endedAt).length} className="num text-[48px]" /><span className="t3">sessions</span></div><div className="text-[13px] t3">Tap a muscle to see its sets. 10–20 hard sets per muscle per week is a good hypertrophy target.</div></>
               )}
-              <div className="mt-4 flex items-center gap-2 text-[11px] t3"><span>0</span><div className="h-2 flex-1 rounded-full" style={{ background: "linear-gradient(90deg, rgba(255,255,255,.07), #8a6bff)" }} /><span>12+ sets</span></div>
+              <div className="mt-4 flex items-center gap-2 text-[12px] t3"><span>0</span><div className="h-2 flex-1 rounded-full" style={{ background: "linear-gradient(90deg, rgba(255,255,255,.07), #8a6bff)" }} /><span>12+ sets</span></div>
             </div>
           </div>
         </Card>
-        <Card accent="gym" hover={false}>
+        <Card accent="gym" hover={false} fold="gym-sets">
           <CardHeader label="Sets per muscle · this week" accent="gym" />
           {chart.length ? (
             <div style={{ height: Math.max(200, chart.length * 24) }} data-noswipe>
@@ -357,43 +358,46 @@ export function GymOverview({ onStart }: { onStart: (name: string) => void }) {
         </Card>
       </div>
 
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card accent="gym" hover={false}>
         <CardHeader label="Recent workouts" accent="gym" />
         {recent.filter((w) => w.endedAt).length === 0 && <Empty title="No workouts logged yet" />}
         <div className="space-y-1.5">
-          {recent.filter((w) => w.endedAt).map((w) => {
+          {recent.filter((w) => w.endedAt).slice(0, all12 ? 12 : 5).map((w) => {
             const byEx = [...new Set(w.sets.map((s) => s.exerciseId))];
             return (
               <div key={w.id} className="rounded-2xl border border-white/[.06] bg-white/[.03]">
                 <button className="flex min-h-[52px] w-full items-center gap-3 px-3 text-left" onClick={() => setOpen(open === w.id ? null : w.id!)}>
                   <span className="h-8 w-1 rounded-full" style={{ background: templates.find((t) => t.name === w.name)?.color ?? "#8a6bff" }} />
-                  <div className="flex-1"><div className="text-[15px] font-medium">{w.name}</div><div className="text-[12px] t3">{fmtDate(w.date)} · {w.sets.length} sets · {Math.round(((w.endedAt ?? w.startedAt) - w.startedAt) / 60000)} min · RPE {w.rpe ?? "–"}</div></div>
+                  <div className="flex-1"><div className="text-[15px] font-medium">{w.name}</div><div className="text-[13px] t3">{fmtDate(w.date)} · {w.sets.length} sets · {Math.round(((w.endedAt ?? w.startedAt) - w.startedAt) / 60000)} min · RPE {w.rpe ?? "–"}</div></div>
                   <ChevronDown size={16} className={cx("t3 transition-transform", open === w.id && "rotate-180")} />
                 </button>
                 {open === w.id && (
                   <div className="space-y-1 px-4 pb-3 text-[13px]">
                     {byEx.map((id) => <div key={id} className="flex justify-between gap-3"><span className="t2">{exMap.get(id)?.name}</span><span className="text-right tabular-nums t3">{w.sets.filter((s) => s.exerciseId === id).map((s) => `${s.weight ? s.weight + "×" : ""}${s.reps}`).join("  ")}</span></div>)}
-                    <button className="mt-2 text-[12px] text-rose-300/80" onClick={() => { if (confirm("Delete this workout?")) db.workouts.delete(w.id!); }}>Delete workout</button>
+                    <button className="mt-2 text-[13px] text-rose-300/80" onClick={() => { if (confirm("Delete this workout?")) db.workouts.delete(w.id!); }}>Delete workout</button>
                   </div>
                 )}
               </div>
             );
           })}
         </div>
+        {!all12 && recent.filter((w) => w.endedAt).length > 5 && <button className="btn btn-sm btn-ghost mt-2 w-full" onClick={() => setAll12(true)}>Show more</button>}
       </Card>
-      <Card accent="gym" hover={false}>
+      <Card accent="gym" hover={false} fold="gym-prs">
         <CardHeader label="Personal records · estimated 1RM" accent="gym" />
         {prs.length ? (
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
             {prs.map(([id, p]) => (
               <div key={id} className="flex items-center justify-between rounded-2xl bg-white/[.04] px-3 py-2.5">
-                <div className="min-w-0"><div className="truncate text-[14px]">{exMap.get(id)?.name}</div><div className="text-[12px] t3">{p.w} kg × {p.r} · {fmtDate(p.date)}</div></div>
-                <div className="text-right"><span className="num text-[24px] text-grad grad-gym">{p.e}</span><span className="ml-1 text-[12px] t3">kg</span></div>
+                <div className="min-w-0"><div className="truncate text-[14px]">{exMap.get(id)?.name}</div><div className="text-[13px] t3">{p.w} kg × {p.r} · {fmtDate(p.date)}</div></div>
+                <div className="text-right"><span className="num text-[24px] text-grad grad-gym">{p.e}</span><span className="ml-1 text-[13px] t3">kg</span></div>
               </div>
             ))}
           </div>
         ) : <Empty title="No records yet">PRs are detected automatically when you complete a set.</Empty>}
       </Card>
+      </div>
       <Callout tone="info">Progression rule (double progression): keep the weight until every working set reaches the top of the rep range, then add the step weight and drop back to the bottom of the range. Leave 1–3 reps in reserve on most sets.</Callout>
 
       <LibrarySheet open={lib} onClose={() => setLib(false)} />

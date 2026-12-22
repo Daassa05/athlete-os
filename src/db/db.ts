@@ -71,16 +71,27 @@ export let suppressChangeTracking = false;
 export function setSuppress(v: boolean) { suppressChangeTracking = v; }
 
 const DIRTY_KEY = "ao:dirty";
-export type DirtyMap = Record<string, number>; // JSON.stringify([table, key]) -> change counter
-export const readDirty = (): DirtyMap => { try { return JSON.parse(localStorage.getItem(DIRTY_KEY) || "{}"); } catch { return {}; } };
+/** at: when the record last changed. f: only these fields changed, and when (missing = the whole record is new). */
+export type Dirty = { at: number; f?: Record<string, number> };
+export type DirtyMap = Record<string, Dirty>; // key: JSON.stringify([table, key])
+export const readDirty = (): DirtyMap => {
+  try {
+    const d = JSON.parse(localStorage.getItem(DIRTY_KEY) || "{}");
+    for (const k of Object.keys(d)) if (typeof d[k] === "number") d[k] = { at: d[k] }; // written by an older version
+    return d;
+  } catch { return {}; }
+};
 export const writeDirty = (d: DirtyMap) => localStorage.setItem(DIRTY_KEY, JSON.stringify(d));
-let counter = Date.now();
+let last = 0;
+/** The time of a change, always moving forward so two changes never share one. */
+const stamp = () => (last = Math.max(Date.now(), last + 1));
 let notifyTimer: ReturnType<typeof setTimeout> | undefined;
-function markDirty(table: string, key: unknown) {
+function markDirty(table: string, key: unknown, fields?: string[]) {
   if (suppressChangeTracking || key == null) return;
   if (table === "meta" && LOCAL_META.has(key as string)) return;
-  const d = readDirty();
-  d[JSON.stringify([table, key])] = ++counter;
+  const d = readDirty(), id = JSON.stringify([table, key]), at = stamp(), prev = d[id];
+  if (fields && (!prev || prev.f)) d[id] = { at, f: { ...prev?.f, ...Object.fromEntries(fields.map((x) => [x, at])) } };
+  else d[id] = { at };
   writeDirty(d);
   clearTimeout(notifyTimer);
   notifyTimer = setTimeout(() => listeners.forEach((l) => l()), 50);
@@ -110,7 +121,10 @@ for (const name of SYNC_TABLES) {
     markDirty(name, key);
     return key == null ? undefined : key;
   });
-  t.hook("updating", function (_mods: any, primKey: any) { markDirty(name, primKey); });
+  t.hook("updating", function (mods: any, primKey: any) {
+    const fields = [...new Set(Object.keys(mods).map((m) => m.split(".")[0]))];
+    if (fields.length) markDirty(name, primKey, fields);
+  });
   t.hook("deleting", function (primKey: any) { markDirty(name, primKey); });
 }
 

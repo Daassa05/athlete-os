@@ -12,9 +12,9 @@
   --glass-blur: blur(24px) saturate(160%);
   --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.18);
   --t1: rgba(255, 255, 255, 0.96);
-  --t2: rgba(255, 255, 255, 0.6);
-  --t3: rgba(255, 255, 255, 0.42);
-  --label: rgba(255, 255, 255, 0.55);
+  --t2: rgba(255, 255, 255, 0.76);
+  --t3: rgba(255, 255, 255, 0.62);
+  --label: rgba(255, 255, 255, 0.68);
   --photo-opacity: 1;
   --glow-opacity: 0.55;
   --nutri-a: #4f9dff; --nutri-b: #7cd3ff;
@@ -29,7 +29,6 @@
   --glass-border: rgba(255, 255, 255, 0.12);
   --photo-opacity: 0.55;
   --glow-opacity: 0.25;
-  --t2: rgba(255, 255, 255, 0.66);
 }
 [data-theme="night"] {
   --base: #000;
@@ -79,9 +78,9 @@ body {
     box-shadow: var(--shadow), 0 0 0 1px rgba(255,255,255,0.03), 0 18px 50px -18px var(--glow, rgba(124, 196, 255, 0.35)), inset 0 1px 0 rgba(255,255,255,0.16);
   }
   .label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--label);
   }
@@ -104,12 +103,12 @@ body {
   .btn-primary { background: linear-gradient(135deg, #f5f7ff, #d6def3); color: #0b0d12; border-color: transparent; }
   .btn-primary:hover { background: linear-gradient(135deg, #ffffff, #e3e9f8); }
   .btn-ghost { background: transparent; border-color: transparent; }
-  .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 11px; }
+  .btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
   .btn-icon { width: 44px; padding: 0; }
 
   .chip {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
-    border-radius: 999px; font-size: 13px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+    border-radius: 999px; font-size: 14px; font-weight: 500;
     background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: var(--t2);
     transition: all 160ms ease; cursor: pointer; white-space: nowrap;
   }
@@ -156,6 +155,18 @@ body {
 @keyframes drift2 { 0%, 100% { transform: translate3d(8%, 4%, 0); } 50% { transform: translate3d(-8%, -6%, 0); } }
 .glow-1 { animation: drift1 26s ease-in-out infinite; will-change: transform; }
 .glow-2 { animation: drift2 32s ease-in-out infinite; will-change: transform; }
+
+input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: #7cd3ff; }
+:focus-visible { outline: 2px solid rgba(124, 211, 255, 0.9); outline-offset: 2px; }
+
+/* Fingers need bigger targets than a mouse, and iPhones zoom in on fields with text under 16 px. */
+@media (pointer: coarse) {
+  .btn-sm, .chip { min-height: 44px; }
+  input:not([type="checkbox"]):not([type="range"]), select, textarea { font-size: max(16px, 1em); }
+  input[type="range"] { min-height: 36px; }
+}
+/* The + button steps aside during a workout, where the rest timer sits. */
+body:has([data-workout]) .fab { display: none; }
 
 /* Recharts: remove default focus outline */
 .recharts-wrapper *:focus { outline: none; }

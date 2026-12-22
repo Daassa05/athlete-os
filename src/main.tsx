@@ -15,7 +15,10 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 window.addEventListener("vite:preloadError", (e) => {
   e.preventDefault();
   const k = "ao:reloaded";
-  if (Date.now() - Number(sessionStorage.getItem(k) || 0) > 30000) { sessionStorage.setItem(k, String(Date.now())); location.reload(); }
+  if (Date.now() - Number(sessionStorage.getItem(k) || 0) > 30000) { 
+    // Only when the Mac answers: reloading while it's off would leave a blank page on phones without the HTTPS setup.
+    fetch("/", { method: "HEAD", cache: "no-store" }).then((r) => { if (r.ok) { sessionStorage.setItem(k, String(Date.now())); location.reload(); } }).catch(() => {});
+  }
 });
 
 // Safari (Mac + every iPhone browser) re-blurs each glass card whenever the background moves.

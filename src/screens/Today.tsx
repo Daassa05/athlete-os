@@ -86,15 +86,17 @@ export default function Today({ go }: { go: (r: Route) => void }) {
 
       <StravaReview compact className="mb-4 max-w-xl" />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {/* Phones: one list in this order. Tablets: two columns. Wide screens: three columns that each fill up on their own. */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-start">
+        <div className="contents xl:flex xl:flex-col xl:gap-4">
         {/* Readiness */}
-        <Card accent="rec" delay={0.02}>
+        <Card className="order-1 xl:order-none" accent="rec" delay={0.02}>
           <CardHeader label="Readiness" accent="rec" right={<button className="btn btn-sm" onClick={() => setCheckinOpen(true)}>{d?.checkin ? "Edit" : "Check in"}</button>} />
           {r ? (
             <div className="flex items-center gap-5">
               <Rings size={132} stroke={12} rings={[{ value: r.score, max: 100, accent: "rec" }]}>
                 <CountUp value={r.score} className="num text-[44px]" />
-                <span className="text-[11px] t3">of 100</span>
+                <span className="text-[12px] t3">of 100</span>
               </Rings>
               <div className="min-w-0 flex-1">
                 <div className="text-[19px] font-semibold tracking-tight" style={{ color: ACCENT.rec.b }}>{r.rec}</div>
@@ -124,14 +126,18 @@ export default function Today({ go }: { go: (r: Route) => void }) {
           )}
         </Card>
 
+        {/* Week at a glance */}
+        <WeekGlance date={date} />
+        </div>
+        <div className="contents xl:flex xl:flex-col xl:gap-4">
         {/* Calories */}
-        <Card accent="nutri" delay={0.06} pulse={proteinHit} onClick={() => go("nutrition")}>
-          <CardHeader label="Fuel" accent="nutri" right={<span className="text-[12px] t3">{dt === "high" ? "High-carb day" : dt === "rest" ? "Rest day: lower carbs" : "Normal day"}</span>} />
+        <Card className="order-2 xl:order-none" accent="nutri" delay={0.06} pulse={proteinHit} onClick={() => go("nutrition")}>
+          <CardHeader label="Fuel" accent="nutri" right={<span className="text-[13px] t3">{dt === "high" ? "High-carb day" : dt === "rest" ? "Rest day: lower carbs" : "Normal day"}</span>} />
           {t && tot && (
             <div className="flex items-center gap-5">
               <Rings size={132} stroke={11} gap={4} rings={[{ value: tot.kcal, max: t.kcal, accent: "nutri" }, { value: tot.p, max: t.p, accent: "rec" }]}>
                 <CountUp value={Math.round(tot.kcal)} className="num text-[30px]" />
-                <span className="mt-1 text-[11px] t3">of {t.kcal.toLocaleString()} kcal</span>
+                <span className="mt-1 text-[12px] t3">of {t.kcal.toLocaleString()}</span>
               </Rings>
               <div className="min-w-0 flex-1 space-y-3">
                 <MacroBar label="Protein" value={tot.p} target={t.p} accent="rec" />
@@ -140,11 +146,29 @@ export default function Today({ go }: { go: (r: Route) => void }) {
               </div>
             </div>
           )}
-          {t && tot && <div className="mt-4 text-[12.5px] t3">Range {t.kcalMin.toLocaleString()}–{t.kcalMax.toLocaleString()} kcal · {tot.kcal < t.kcalMin ? `${Math.round(t.kcalMin - tot.kcal).toLocaleString()} to reach the range` : tot.kcal > t.kcalMax ? `${Math.round(tot.kcal - t.kcalMax)} over the range` : "in range"}</div>}
+          {t && tot && <div className="mt-4 text-[13px] t3">Range {t.kcalMin.toLocaleString()}–{t.kcalMax.toLocaleString()} kcal · {tot.kcal < t.kcalMin ? `${Math.round(t.kcalMin - tot.kcal).toLocaleString()} to reach the range` : tot.kcal > t.kcalMax ? `${Math.round(tot.kcal - t.kcalMax)} over the range` : "in range"}</div>}
         </Card>
 
+        {/* Weight trend */}
+        <Card className="order-5 xl:order-none" accent="run" delay={0.18} onClick={() => go("body")}>
+          <CardHeader label="Weight trend" accent="run" right={<span className="text-[13px] t3">7-day average</span>} />
+          {trend.length > 0 && (
+            <>
+              <div className="flex items-baseline gap-2">
+                <CountUp value={trend[trend.length - 1].trend} decimals={1} className="num text-[44px]" />
+                <span className="t3">kg</span>
+                {rate != null && <span className={cx("ml-auto text-[14px] font-medium", rate <= -profile.rateMinKg && rate >= -profile.rateMaxKg - 0.1 ? "text-emerald-300" : "text-amber-300")}>{rate > 0 ? "+" : ""}{rate.toFixed(2)} kg/wk</span>}
+              </div>
+              <div className="mt-3 h-[90px]"><TrendSpark data={trend} /></div>
+              <div className="mt-2 text-[13px] t3">Goal pace: −{profile.rateMinKg} to −{profile.rateMaxKg} kg/week</div>
+            </>
+          )}
+        </Card>
+
+        </div>
+        <div className="contents xl:flex xl:flex-col xl:gap-4">
         {/* Plan */}
-        <Card accent="gym" delay={0.1} className="md:col-span-2 xl:col-span-1">
+        <Card className="order-3 xl:order-none" accent="gym" delay={0.1}>
           <CardHeader label={date === today() ? "Today's plan" : "Plan"} accent="gym" right={<button className="btn btn-sm" onClick={() => go("plan")}>Week</button>} />
           {d && (
             <div className="space-y-3">
@@ -171,8 +195,8 @@ export default function Today({ go }: { go: (r: Route) => void }) {
         </Card>
 
         {/* Checklist */}
-        <Card accent="rec" delay={0.14}>
-          <CardHeader label="Daily checklist" accent="rec" right={<span className="text-[12px] t3">{items.filter((i) => i.done).length}/{items.length}</span>} />
+        <Card className="order-4 xl:order-none" accent="rec" delay={0.14}>
+          <CardHeader label="Daily checklist" accent="rec" right={<span className="text-[13px] t3">{items.filter((i) => i.done).length}/{items.length}</span>} />
           <div className="space-y-1">
             {items.map((it) => (
               <button key={it.key} disabled={!it.manual} onClick={() => it.manual && toggle(it.key as any)}
@@ -180,31 +204,14 @@ export default function Today({ go }: { go: (r: Route) => void }) {
                 <span className={cx("flex h-7 w-7 flex-none items-center justify-center rounded-full border transition-all", it.done ? "border-transparent" : "border-white/20")} style={it.done ? { background: `linear-gradient(135deg, ${ACCENT.rec.a}, ${ACCENT.rec.b})`, boxShadow: `0 0 12px ${ACCENT.rec.glow}` } : undefined}>
                   {it.done ? <Check size={15} className="text-[#06281c]" strokeWidth={3} /> : <it.icon size={14} className="text-white/45" />}
                 </span>
-                <span className={cx("flex-1 text-[15px]", it.done ? "text-white" : "t2")}>{it.label}{!it.manual && <span className="ml-1.5 text-[11px] t3">auto</span>}</span>
+                <span className={cx("flex-1 text-[15px]", it.done ? "text-white" : "t2")}>{it.label}{!it.manual && <span className="ml-1.5 text-[12px] t3">auto</span>}</span>
                 <span className={cx("flex items-center gap-1 text-[13px] tabular-nums", it.streak > 0 ? "text-orange-300/90" : "t3")}><Flame size={13} />{it.streak}</span>
               </button>
             ))}
           </div>
         </Card>
 
-        {/* Weight trend */}
-        <Card accent="run" delay={0.18} onClick={() => go("body")}>
-          <CardHeader label="Weight trend" accent="run" right={<span className="text-[12px] t3">7-day average</span>} />
-          {trend.length > 0 && (
-            <>
-              <div className="flex items-baseline gap-2">
-                <CountUp value={trend[trend.length - 1].trend} decimals={1} className="num text-[44px]" />
-                <span className="t3">kg</span>
-                {rate != null && <span className={cx("ml-auto text-[14px] font-medium", rate <= -profile.rateMinKg && rate >= -profile.rateMaxKg - 0.1 ? "text-emerald-300" : "text-amber-300")}>{rate > 0 ? "+" : ""}{rate.toFixed(2)} kg/wk</span>}
-              </div>
-              <div className="mt-3 h-[90px]"><TrendSpark data={trend} /></div>
-              <div className="mt-2 text-[12px] t3">Goal pace: −{profile.rateMinKg} to −{profile.rateMaxKg} kg/week</div>
-            </>
-          )}
-        </Card>
-
-        {/* Week at a glance */}
-        <WeekGlance date={date} />
+        </div>
       </div>
 
       <CheckInSheet open={checkinOpen} onClose={() => setCheckinOpen(false)} date={date} initial={d?.checkin} onSaved={(s) => toast(`Readiness ${s}`)} baselineRhr={profile.restingHr} />
@@ -218,7 +225,7 @@ function PlanRow({ icon, title, sub, action, accent }: { icon: React.ReactNode; 
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-white/[.07] bg-white/[.04] p-3">
       <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl" style={{ background: `linear-gradient(135deg, ${ACCENT[accent].a}33, ${ACCENT[accent].b}22)`, color: ACCENT[accent].b }}>{icon}</span>
-      <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-medium">{title}</div><div className="truncate text-[12.5px] t3">{sub}</div></div>
+      <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-medium">{title}</div><div className="truncate text-[13px] t3">{sub}</div></div>
       {action}
     </div>
   );
@@ -231,12 +238,12 @@ function WeekGlance({ date }: { date: string }) {
     return { km: sum(runs.map((r) => r.km)), runs: runs.length, sessions: workouts.length, sets: sum(workouts.map((w) => w.sets.filter((s) => s.done).length)) };
   }, [date]);
   return (
-    <Card accent="gym" delay={0.22}>
+    <Card accent="gym" delay={0.22} className="order-6 xl:order-none">
       <CardHeader label="Last 7 days" accent="gym" />
       {data && (
         <div className="grid grid-cols-2 gap-5">
-          <div><div className="label mb-1">Running</div><div className="flex items-baseline gap-1"><CountUp value={data.km} decimals={1} className="num text-[36px]" /><span className="t3 text-[13px]">km</span></div><div className="text-[12px] t3">{data.runs} runs</div></div>
-          <div><div className="label mb-1">Gym</div><div className="flex items-baseline gap-1"><CountUp value={data.sessions} className="num text-[36px]" /><span className="t3 text-[13px]">sessions</span></div><div className="text-[12px] t3">{data.sets} hard sets</div></div>
+          <div><div className="label mb-1">Running</div><div className="flex items-baseline gap-1"><CountUp value={data.km} decimals={1} className="num text-[36px]" /><span className="t3 text-[13px]">km</span></div><div className="text-[13px] t3">{data.runs} runs</div></div>
+          <div><div className="label mb-1">Gym</div><div className="flex items-baseline gap-1"><CountUp value={data.sessions} className="num text-[36px]" /><span className="t3 text-[13px]">sessions</span></div><div className="text-[13px] t3">{data.sets} hard sets</div></div>
         </div>
       )}
     </Card>

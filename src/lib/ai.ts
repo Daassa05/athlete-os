@@ -1,11 +1,13 @@
 // Client side of the AI features. All calls go to the local server (/api/ai), which holds the key.
 // Every caller has a rule-based fallback, so the app works fully without a key.
+import { api } from "./api";
+
 let status: { ai: boolean; model?: string } | null = null;
 
 export async function aiStatus(force = false) {
   if (status && !force) return status;
-  try { status = await fetch("/api/status").then((r) => r.json()); }
-  catch { status = { ai: false }; }
+  try { status = await api("/api/status").then((r) => r.json()); }
+  catch { return { ai: false }; } // Mac not reachable: ask again next time
   return status!;
 }
 
@@ -16,7 +18,7 @@ Remember BIA scales (Boditrax, InBody, smart scales) are noisy: hydration, time 
 Write in plain, friendly English. Short paragraphs or tight bullet points. No medical diagnoses; suggest a physio or doctor for persistent pain.`;
 
 export async function askClaude(opts: { system?: string; messages: { role: "user" | "assistant"; content: string }[]; maxTokens?: number; effort?: "low" | "medium" | "high" }): Promise<string> {
-  const r = await fetch("/api/ai", {
+  const r = await api("/api/ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ system: opts.system ?? COACH_SYSTEM, messages: opts.messages, maxTokens: opts.maxTokens ?? 4000, effort: opts.effort ?? "low" }),

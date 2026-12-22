@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Wand2, Sparkles, Send, Loader2, Footprints, Waves, Bike, Medal, Flag, Pencil, RefreshCw } from "lucide-react";
 import { db } from "../db/db";
 import type { DayPlan, Goal, RunType, Shoe } from "../db/types";
-import { Card, CardHeader, CountUp, PageHead, Sheet, Field, Callout, Empty, Bar, cx, ACCENT, useToast, Tabs } from "../components/ui";
+import { Card, CardHeader, CountUp, PageHead, Sheet, Field, NumInput, Callout, Empty, Bar, cx, ACCENT, useToast, Tabs } from "../components/ui";
 import { addDays, dayShort, diffDays, dow, fmtDate, today, weekStart } from "../lib/dates";
 import { sum } from "../lib/calc";
 import { WeekPlanner } from "./parts/WeekPlanner";
@@ -56,22 +56,22 @@ function WeekCalendar() {
           <button className="chip" data-on={offset === 1} onClick={() => setOffset(1)}>Next</button>
           <button className="btn btn-sm" onClick={() => setPlanner(true)}><Wand2 size={14} /> Generate</button>
         </div>} />
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-7">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-7">
         {Array.from({ length: 7 }, (_, i) => {
           const d = addDays(ws, i);
           const p = plans.find((x) => x.date === d);
           const isToday = d === today();
           const did = done ? [...done.workouts.filter((w) => w.date === d && w.endedAt).map((w) => w.name), ...done.runs.filter((r) => r.date === d).map((r) => `${r.km} km`)] : [];
           return (
-            <button key={d} onClick={() => setEdit(p ?? { date: d })} className={cx("flex min-h-[64px] flex-row items-start gap-3 rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:border-white/20 sm:min-h-[150px] sm:flex-col sm:gap-1", isToday ? "border-white/30 bg-white/10" : "border-white/[.07] bg-white/[.03]")}>
-              <div className="w-12 flex-none sm:w-auto"><div className="label">{dayShort(d)}</div><div className="text-[18px] font-light">{fmtDate(d).split(" ")[0]}</div></div>
+            <button key={d} onClick={() => setEdit(p ?? { date: d })} className={cx("flex min-h-[64px] flex-row items-start gap-3 rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:border-white/20 lg:min-h-[150px] lg:flex-col lg:gap-1", isToday ? "border-white/30 bg-white/10" : "border-white/[.07] bg-white/[.03]")}>
+              <div className="w-12 flex-none lg:w-auto"><div className="label">{dayShort(d)}</div><div className="text-[18px] font-light">{fmtDate(d).split(" ")[0]}</div></div>
               <div className="min-w-0 flex-1 space-y-1">
                 {p?.gym && <div className="text-[13px] font-semibold" style={{ color: ACCENT.gym.b }}>{p.gym}</div>}
                 {p?.run && <div className="text-[13px] font-semibold" style={{ color: ACCENT.run.b }}>{p.run.km} km {p.run.type === "norwegian" ? "4x4" : p.run.type}</div>}
                 {p?.hyrox && <div className="text-[13px] font-semibold text-orange-200">HYROX</div>}
                 {p?.rest && <div className="text-[13px] font-semibold" style={{ color: ACCENT.rec.b }}>Rest</div>}
-                {!p && <div className="text-[12px] t3">Tap to plan</div>}
-                {did.length > 0 && <div className="text-[11.5px] text-emerald-300">✓ {did.join(", ")}</div>}
+                {!p && <div className="text-[13px] t3">Tap to plan</div>}
+                {did.length > 0 && <div className="text-[12px] text-emerald-300">✓ {did.join(", ")}</div>}
               </div>
             </button>
           );
@@ -93,7 +93,7 @@ function DayEdit({ plan, onClose }: { plan: DayPlan | null; onClose: () => void 
       <div className="space-y-4">
         <Field label="Gym"><div className="flex flex-wrap gap-1.5"><button className="chip" data-on={!p.gym} onClick={() => setP({ ...p, gym: undefined })}>None</button>{templates.map((t) => <button key={t.id} className="chip" data-on={p.gym === t.name} onClick={() => setP({ ...p, gym: t.name, rest: false })}>{t.name}</button>)}</div></Field>
         <Field label="Run"><div className="flex flex-wrap gap-1.5"><button className="chip" data-on={!p.run} onClick={() => setP({ ...p, run: undefined })}>None</button>{RUN_TYPES.filter((r) => r.id !== "race").map((r) => <button key={r.id} className="chip" data-on={p.run?.type === r.id} onClick={() => setP({ ...p, rest: false, run: { type: r.id as RunType, km: p.run?.km ?? (r.id === "long" ? 12 : 6), note: p.run?.note } })}>{r.label}</button>)}</div></Field>
-        {p.run && <div className="grid grid-cols-[100px_1fr] gap-2"><Field label="km"><input className="input" inputMode="decimal" value={p.run.km} onChange={(e) => setP({ ...p, run: { ...p.run!, km: Number(e.target.value.replace(",", ".")) || 0 } })} /></Field><Field label="Note"><input className="input" value={p.run.note ?? ""} onChange={(e) => setP({ ...p, run: { ...p.run!, note: e.target.value } })} /></Field></div>}
+        {p.run && <div className="grid grid-cols-[100px_1fr] gap-2"><Field label="km"><NumInput value={p.run.km} onValue={(n) => setP({ ...p, run: { ...p.run!, km: n ?? 0 } })} /></Field><Field label="Note"><input className="input" value={p.run.note ?? ""} onChange={(e) => setP({ ...p, run: { ...p.run!, note: e.target.value } })} /></Field></div>}
         <div className="flex gap-2">
           <button className="chip" data-on={!!p.hyrox} onClick={() => setP({ ...p, hyrox: !p.hyrox })}>HYROX</button>
           <button className="chip" data-on={!!p.rest} onClick={() => setP({ ...p, rest: !p.rest, gym: undefined, run: undefined, hyrox: false })}>Rest day</button>
@@ -133,9 +133,9 @@ function Goals({ goals, runs }: { goals: Goal[]; runs: { km: number }[] }) {
                 <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl" style={{ background: `${ACCENT.run.a}26`, color: ACCENT.run.b }}><Icon size={18} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2"><span className="text-[16px] font-semibold">{g.name}</span><span className="flex-none text-[13px] tabular-nums t2">{g.done ? "Done ✓" : d >= 0 ? `${d} days` : "passed"}</span></div>
-                  <div className="text-[12.5px] t3">{fmtDate(g.date, true)} · {g.target}</div>
+                  <div className="text-[13px] t3">{fmtDate(g.date, true)} · {g.target}</div>
                   <div className="mt-3"><Bar value={pr.pct} max={1} accent="run" height={6} /></div>
-                  <div className="mt-1 text-[11.5px] t3">{pr.label}</div>
+                  <div className="mt-1 text-[12px] t3">{pr.label}</div>
                 </div>
               </div>
             </button>
@@ -181,7 +181,7 @@ function Gear() {
   const runs = useLiveQuery(() => db.runs.toArray(), []) ?? [];
   const [edit, setEdit] = useState<Shoe | null>(null);
   return (
-    <Card accent="run" hover={false}>
+    <Card accent="run" hover={false} fold="plan-shoes">
       <CardHeader label="Shoes" accent="run" right={<button className="btn btn-sm" onClick={() => setEdit({ name: "", size: "EU 43.5", bought: today(), price: 0, role: "", startKm: 0 })}><Plus size={14} /> Shoe</button>} />
       <div className="space-y-3">
         {shoes.map((s) => {
@@ -189,12 +189,12 @@ function Gear() {
           return (
             <div key={s.id} className={cx("rounded-2xl border border-white/[.07] bg-white/[.03] p-4", s.retired && "opacity-50")}>
               <div className="flex items-start justify-between gap-2">
-                <div><div className="text-[15px] font-semibold">{s.name}</div><div className="text-[12px] t3">{s.size} · {s.role} · bought {fmtDate(s.bought, true)} · {s.price.toFixed(2)} €</div></div>
+                <div><div className="text-[15px] font-semibold">{s.name}</div><div className="text-[13px] t3">{[s.size, s.role, `bought ${fmtDate(s.bought, true)}`, s.price > 0 && `${s.price.toFixed(2)} €`].filter(Boolean).join(" · ")}</div></div>
                 <button className="btn btn-sm btn-icon btn-ghost -mr-2 -mt-1" onClick={() => setEdit(s)} aria-label="Edit shoe"><Pencil size={14} /></button>
               </div>
               <div className="mt-3 flex items-baseline gap-1"><CountUp value={km} decimals={1} className="num text-[32px]" /><span className="text-[13px] t3">km of ~700</span></div>
               <div className="relative mt-2"><Bar value={km} max={700} accent="run" height={6} marker={500 / 700} /></div>
-              <div className="mt-1 flex justify-between text-[11px] t3"><span>0</span><span style={{ marginLeft: "60%" }}>500</span><span>700</span></div>
+              <div className="mt-1 flex justify-between text-[12px] t3"><span>0</span><span style={{ marginLeft: "60%" }}>500</span><span>700</span></div>
               {km >= 700 ? <div className="mt-2"><Callout tone="bad">Over 700 km: retire these for running.</Callout></div> : km >= 500 ? <div className="mt-2"><Callout tone="warn">Over 500 km: cushioning is fading, plan a replacement.</Callout></div> : null}
             </div>
           );
@@ -215,9 +215,9 @@ function ShoeSheet({ shoe, onClose }: { shoe: Shoe | null; onClose: () => void }
         <Field label="Name"><input className="input" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Size"><input className="input" value={s.size} onChange={(e) => setS({ ...s, size: e.target.value })} /></Field>
-          <Field label="Price €"><input className="input" inputMode="decimal" value={s.price} onChange={(e) => setS({ ...s, price: Number(e.target.value.replace(",", ".")) || 0 })} /></Field>
+          <Field label="Price €"><NumInput value={s.price} onValue={(n) => setS({ ...s, price: n ?? 0 })} /></Field>
           <Field label="Bought"><input type="date" className="input" value={s.bought} onChange={(e) => setS({ ...s, bought: e.target.value })} /></Field>
-          <Field label="Km already on them"><input className="input" inputMode="decimal" value={s.startKm} onChange={(e) => setS({ ...s, startKm: Number(e.target.value) || 0 })} /></Field>
+          <Field label="Km already on them"><NumInput value={s.startKm} onValue={(n) => setS({ ...s, startKm: n ?? 0 })} /></Field>
         </div>
         <Field label="Role"><input className="input" value={s.role} onChange={(e) => setS({ ...s, role: e.target.value })} placeholder="Daily trainer, race shoe…" /></Field>
         <label className="flex items-center gap-2 text-[14px] t2"><input type="checkbox" checked={!!s.retired} onChange={(e) => setS({ ...s, retired: e.target.checked })} /> Retired</label>
@@ -302,11 +302,11 @@ function Coach() {
       <Card accent="rec" hover={false}>
         <CardHeader label={`Weekly review · ${latest ? fmtDate(latest.date) : "Sunday"}`} accent="rec" right={<button className="btn btn-sm" onClick={generateReview} disabled={busy}>{busy ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Refresh</button>} />
         {busy && !latest ? <div className="space-y-2"><div className="shimmer h-4 w-2/3" /><div className="shimmer h-4" /><div className="shimmer h-4 w-5/6" /><div className="shimmer h-4 w-1/2" /></div>
-          : latest ? <><Md text={latest.text} /><div className="mt-4 text-[11.5px] t3">{latest.source === "ai" ? "Written by Claude from your data." : "Rule-based review (no API key). Add a key in .env for a written review."} Generated every Sunday.</div></>
+          : latest ? <><Md text={latest.text} /><div className="mt-4 text-[12px] t3">{latest.source === "ai" ? "Written by Claude from your data." : "Rule-based review (no API key). Add a key in .env for a written review."} Generated every Sunday.</div></>
           : <Empty title="No review yet" />}
       </Card>
       <Card accent="nutri" hover={false} className="flex min-h-[520px] flex-col">
-        <CardHeader label="Ask the coach" accent="nutri" right={<span className="flex items-center gap-1 text-[12px] t3"><Sparkles size={13} />{ai ? "Claude" : "Data-based answers"}</span>} />
+        <CardHeader label="Ask the coach" accent="nutri" right={<span className="flex items-center gap-1 text-[13px] t3"><Sparkles size={13} />{ai ? "Claude" : "Data-based answers"}</span>} />
         <div className="-mx-1 flex-1 space-y-3 overflow-y-auto px-1 pb-2" style={{ maxHeight: 520 }}>
           {chat.length === 0 && <p className="text-[14px] t3">Ask anything about your training, food, weight or recovery. The coach reads your logged data and stays evidence-based: no crash diets, no sudden volume jumps.</p>}
           {chat.map((m) => (

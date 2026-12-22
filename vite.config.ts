@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => {
           theme_color: "#0B0D12",
           background_color: "#0B0D12",
           display: "standalone",
-          orientation: "portrait",
+          orientation: "any",
           start_url: "/",
           icons: [
             { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           navigateFallbackDenylist: [/^\/api\//],
-          globPatterns: ["**/*.{js,css,html,png,jpg,svg,woff2}"],
+          globPatterns: ["**/*.{js,css,html,png,jpg,svg,woff2,wasm}"],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         },
       }),

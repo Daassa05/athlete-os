@@ -81,7 +81,7 @@ function HyroxTab() {
           const max = Math.max(...h.stations.map((s) => s.sec), 1);
           return (
             <Card key={h.id} accent="run" onClick={() => { setEdit(h); setOpen(true); }}>
-              <CardHeader label={fmtDate(h.date, true)} accent="run" right={<span className="text-[12px] t3">RPE {h.rpe}</span>} />
+              <CardHeader label={fmtDate(h.date, true)} accent="run" right={<span className="text-[13px] t3">RPE {h.rpe}</span>} />
               <div className="mb-3 flex items-baseline gap-2"><span className="num text-[44px]">{fmtDuration(h.totalSec)}</span><span className="t3">{h.notes}</span></div>
               <div className="space-y-1.5">
                 {h.stations.map((s, i) => (

@@ -143,7 +143,7 @@ Reply with JSON only: {"summary": "2-3 sentences on the week's logic", "days": [
                   {d.gym && <div className="mt-2 text-[13px] font-semibold text-violet-200">{d.gym}</div>}
                   {d.run && <div className="mt-1 text-[13px] font-semibold text-orange-200">{d.run.km} km {d.run.type === "norwegian" ? "4x4" : d.run.type}</div>}
                   {d.rest && <div className="mt-2 text-[13px] font-semibold text-emerald-200">Rest</div>}
-                  <div className="mt-1 text-[11.5px] leading-snug t3">{d.run?.note || d.note}</div>
+                  <div className="mt-1 text-[12px] leading-snug t3">{d.run?.note || d.note}</div>
                 </div>
               ))}
             </div>

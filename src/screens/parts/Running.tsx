@@ -113,11 +113,11 @@ export function RunningOverview({ openLog }: { openLog: boolean }) {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card accent="run">
-          <CardHeader label="Training load" accent="run" right={<span className="text-[12px] t3">7-day vs 28-day</span>} />
+          <CardHeader label="Training load" accent="run" right={<span className="text-[13px] t3">7-day vs 28-day</span>} />
           {load && (
             <div className="flex items-center gap-5">
               <Rings size={128} stroke={12} rings={[{ value: Math.min(load.ratio ?? 0, 2), max: 2, accent: load.status === "high" ? "run" : load.status === "ok" ? "rec" : "nutri" }]}>
-                <span className="num text-[34px]">{load.ratio != null ? load.ratio.toFixed(2) : "–"}</span><span className="text-[11px] t3">ratio</span>
+                <span className="num text-[34px]">{load.ratio != null ? load.ratio.toFixed(2) : "–"}</span><span className="text-[12px] t3">ratio</span>
               </Rings>
               <div className="flex-1 text-[13px]">
                 <div className="t2">Acute <span className="text-white tabular-nums">{Math.round(load.acute)}</span></div>
@@ -126,23 +126,23 @@ export function RunningOverview({ openLog }: { openLog: boolean }) {
               </div>
             </div>
           )}
-          <div className="mt-3 text-[11.5px] t3">Load = minutes × RPE, for runs, gym and HYROX. Sweet spot 0.8–1.3.</div>
+          <div className="mt-3 text-[12px] t3">Load = minutes × RPE, for runs, gym and HYROX. Sweet spot 0.8–1.3.</div>
         </Card>
 
         <Card accent="run">
-          <CardHeader label="This week" accent="run" right={easyShare != null && <span className={cx("text-[12px]", easyShare >= 75 ? "text-emerald-300" : "text-amber-300")}>{easyShare}% easy (4 wk)</span>} />
+          <CardHeader label="This week" accent="run" right={easyShare != null && <span className={cx("text-[13px]", easyShare >= 75 ? "text-emerald-300" : "text-amber-300")}>{easyShare}% easy (4 wk)</span>} />
           <div className="flex items-baseline gap-2"><CountUp value={thisWeek} decimals={1} className="num text-[56px]" /><span className="t3">km</span></div>
           <div className="mt-1 text-[13px] t3">Last week {weeks[weeks.length - 2]?.km ?? 0} km · aim for ≤ +10% per week and ~80% easy running.</div>
         </Card>
 
-        <Card accent="run" className="md:col-span-2 xl:col-span-1">
+        <Card fold="run-weeks" accent="run" className="md:col-span-2 xl:col-span-1">
           <CardHeader label="Weekly km · 12 weeks" accent="run" />
           <div className="h-[150px]" data-noswipe>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weeks} margin={{ top: 6, right: 0, left: -22, bottom: 0 }} onMouseLeave={() => setHover(null)} onMouseMove={(s: any) => setHover(s?.activeTooltipIndex ?? null)}>
                 <defs><linearGradient id="kmbar" x1="0" y1="1" x2="0" y2="0"><stop stopColor={ACCENT.run.a} /><stop offset="1" stopColor={ACCENT.run.b} /></linearGradient></defs>
-                <XAxis dataKey="week" tickFormatter={(w) => fmtDate(w)} tick={{ fill: "rgba(255,255,255,.4)", fontSize: 10 }} axisLine={false} tickLine={false} interval={3} />
-                <YAxis tick={{ fill: "rgba(255,255,255,.4)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="week" tickFormatter={(w) => fmtDate(w)} tick={{ fill: "rgba(255,255,255,.62)", fontSize: 12 }} axisLine={false} tickLine={false} interval={3} />
+                <YAxis tick={{ fill: "rgba(255,255,255,.62)", fontSize: 12 }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={false} content={<GlassTooltip labelFmt={(w: string) => `Week of ${fmtDate(w)}`} fmt={(v: number) => `${v} km`} />} />
                 <RBar dataKey="km" radius={6} fill="url(#kmbar)" animationDuration={900}>
                   {weeks.map((w, i) => <Cell key={w.week} fillOpacity={hover == null || hover === i ? 1 : 0.3} style={{ transition: "fill-opacity 200ms" }} />)}
@@ -152,32 +152,32 @@ export function RunningOverview({ openLog }: { openLog: boolean }) {
           </div>
         </Card>
 
-        <Card accent="run">
-          <CardHeader label="Race predictor" accent="run" right={<span className="text-[11.5px] t3">Riegel</span>} />
+        <Card fold="run-race" accent="run">
+          <CardHeader label="Race predictor" accent="run" right={<span className="text-[12px] t3">Riegel</span>} />
           {basis ? (
             <>
               <div className="space-y-2">
                 {[["5K", 5], ["10K", 10], ["Half", 21.0975], ["Marathon", 42.195]].map(([l, d]) => {
                   const s = riegel(basis.sec, basis.km, d as number);
-                  return <div key={l as string} className="grid grid-cols-[1fr_auto_76px] items-baseline gap-3"><span className="text-[14px] t2">{l}</span><span className="num text-right text-[24px]">{fmtDuration(s)}</span><span className="text-right text-[12px] t3">{fmtPace(s / (d as number))}/km</span></div>;
+                  return <div key={l as string} className="grid grid-cols-[1fr_auto_76px] items-baseline gap-3"><span className="text-[14px] t2">{l}</span><span className="num text-right text-[24px]">{fmtDuration(s)}</span><span className="text-right text-[13px] t3">{fmtPace(s / (d as number))}/km</span></div>;
                 })}
               </div>
-              <div className="mt-3 text-[11.5px] leading-snug t3">From your best recent effort: {basis.km} km in {fmtDuration(basis.sec)} ({fmtDate(basis.date)}). Marathon predictions are optimistic until long runs reach 30 km+.</div>
+              <div className="mt-3 text-[12px] leading-snug t3">From your best recent effort: {basis.km} km in {fmtDuration(basis.sec)} ({fmtDate(basis.date)}). Marathon predictions are optimistic until long runs reach 30 km+.</div>
             </>
           ) : <Empty title="Log a run of 3 km+">Predictions appear after your first run.</Empty>}
         </Card>
 
-        <Card accent="run">
+        <Card fold="run-best" accent="run">
           <CardHeader label="Best efforts" accent="run" />
           <div className="space-y-2.5 text-[14px]">
             {[["Fastest 1K pace", best.k1 ? `${fmtPace(pace(best.k1.run))}/km` : "–"], ["Fastest 5K", best.k5 ? fmtDuration(best.k5.sec) : "–"], ["Fastest 10K", best.k10 ? fmtDuration(best.k10.sec) : "–"], ["Longest run", best.longest ? `${best.longest.km} km` : "–"]].map(([l, v]) => (
               <div key={l} className="flex justify-between"><span className="t2">{l}</span><span className="tabular-nums">{v}</span></div>
             ))}
           </div>
-          <div className="mt-3 text-[11.5px] t3">From whole-run averages (no GPS splits), so they understate true bests.</div>
+          <div className="mt-3 text-[12px] t3">From whole-run averages (no GPS splits), so they understate true bests.</div>
         </Card>
 
-        <Card accent="run">
+        <Card fold="run-hr" accent="run">
           <CardHeader label="Heart-rate zones" accent="run" right={<button className="btn btn-sm btn-icon btn-ghost" onClick={() => setZonesEdit(true)} aria-label="Edit HR"><Pencil size={14} /></button>} />
           <div className="space-y-1.5">
             {zones.map((z) => (
@@ -188,7 +188,7 @@ export function RunningOverview({ openLog }: { openLog: boolean }) {
               </div>
             ))}
           </div>
-          <div className="mt-3 text-[11.5px] t3">Karvonen: max {profile.maxHr}, rest {profile.restingHr}. Easy runs belong in Z1–Z2.</div>
+          <div className="mt-3 text-[12px] t3">Karvonen: max {profile.maxHr}, rest {profile.restingHr}. Easy runs belong in Z1–Z2.</div>
         </Card>
       </div>
 
@@ -199,10 +199,10 @@ export function RunningOverview({ openLog }: { openLog: boolean }) {
             {recent.map((r) => (
               <button key={r.id} onClick={() => setEdit(r)} className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl px-2 text-left hover:bg-white/5">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-medium">{r.km} km {labelRun(r.type)}{r.stravaId && <span className="ml-2 rounded-full bg-orange-400/15 px-2 py-0.5 text-[11px] text-orange-200">Strava</span>}{(r.shinPain ?? 0) >= 3 && <span className="ml-2 rounded-full bg-rose-400/15 px-2 py-0.5 text-[11px] text-rose-200">shins {r.shinPain}/5</span>}</div>
-                  <div className="text-[12.5px] t3">{fmtDate(r.date)} · {fmtDuration(r.sec)} · RPE {r.rpe}{r.avgHr ? ` · ${r.avgHr} bpm` : ""}</div>
+                  <div className="truncate text-[15px] font-medium">{r.km} km {labelRun(r.type)}{r.stravaId && <span className="ml-2 rounded-full bg-orange-400/15 px-2 py-0.5 text-[12px] text-orange-200">Strava</span>}{(r.shinPain ?? 0) >= 3 && <span className="ml-2 rounded-full bg-rose-400/15 px-2 py-0.5 text-[12px] text-rose-200">shins {r.shinPain}/5</span>}</div>
+                  <div className="text-[13px] t3">{fmtDate(r.date)} · {fmtDuration(r.sec)} · RPE {r.rpe}{r.avgHr ? ` · ${r.avgHr} bpm` : ""}</div>
                 </div>
-                <span className="flex-none text-[15px] tabular-nums">{fmtPace(pace(r))}<span className="text-[12px] t3">/km</span></span>
+                <span className="flex-none text-[15px] tabular-nums">{fmtPace(pace(r))}<span className="text-[13px] t3">/km</span></span>
               </button>
             ))}
           </div>

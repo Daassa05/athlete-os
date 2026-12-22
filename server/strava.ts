@@ -1,6 +1,7 @@
 // Strava import: band → Mi Fitness → Strava → here. The Mac checks Strava every 20 minutes (and when the app
 // opens) and adds new runs straight into its copy of the data; phone and Mac get them on their next sync.
 // Setup: a personal API application on strava.com/settings/api, its Client ID and Secret in .env.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Store, Op } from "./store.ts";
@@ -49,9 +50,14 @@ export class Strava {
     };
   }
 
+  private state = "";
+  /** True once, for the connect request we just started (so another site can't attach its own Strava account). */
+  takeState(s: string | null) { const ok = !!this.state && s === this.state; this.state = ""; return ok; }
+
   authorizeUrl(origin: string) {
+    this.state = crypto.randomBytes(16).toString("hex");
     const q = new URLSearchParams({
-      client_id: this.clientId!, response_type: "code", approval_prompt: "auto",
+      client_id: this.clientId!, response_type: "code", state: this.state, approval_prompt: "auto",
       redirect_uri: `${origin}/api/strava/callback`, scope: "read,activity:read_all",
     });
     return `${OAUTH()}/authorize?${q}`;
